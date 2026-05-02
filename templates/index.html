@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Gym Tracker</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            color: #222;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 18px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            margin-bottom: 6px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #d1d5db;
+            border-radius: 12px;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+        button {
+            width: 100%;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 18px;
+            transition: 0.2s;
+        }
+
+        .add-btn {
+            background: #2563eb;
+            color: white;
+        }
+
+        .add-btn:hover {
+            background: #1d4ed8;
+            transform: translateY(-2px);
+        }
+
+        .view-btn {
+            background: #111827;
+            color: white;
+        }
+
+        .view-btn:hover {
+            background: #374151;
+            transform: translateY(-2px);
+        }
+
+        .message {
+            display: none;
+            margin-top: 18px;
+            padding: 12px;
+            background: #dcfce7;
+            color: #166534;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <div class="card">
+        <h1>Gym Progress Tracker</h1>
+        <p class="subtitle">Add your workout logs and track your weekly progress.</p>
+
+        <label>Exercise Name</label>
+        <input id="exercise_name" placeholder="Example: Bench Press">
+
+        <label>Reps</label>
+        <input id="reps" type="number" placeholder="Example: 10">
+
+        <label>Weight</label>
+        <input id="weight" type="number" placeholder="Example: 60">
+
+        <label>Date</label>
+        <input id="date" type="date">
+
+        <button class="add-btn" onclick="addExercise()">Add Exercise</button>
+
+        <button class="view-btn" onclick="window.location.href='/progress-page'">
+            Show Exercises
+        </button>
+
+        <div id="message" class="message">
+            Exercise added successfully!
+        </div>
+    </div>
+</div>
+
+<script>
+async function addExercise() {
+    const exercise_name = document.getElementById("exercise_name").value;
+    const reps = document.getElementById("reps").value;
+    const weight = document.getElementById("weight").value;
+    const date = document.getElementById("date").value;
+
+    await fetch("/progress", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            exercise_name: exercise_name,
+            reps: reps,
+            weight: weight,
+            date: date
+        })
+    });
+
+    document.getElementById("exercise_name").value = "";
+    document.getElementById("reps").value = "";
+    document.getElementById("weight").value = "";
+    document.getElementById("date").value = "";
+
+    const message = document.getElementById("message");
+    message.style.display = "block";
+
+    setTimeout(() => {
+        message.style.display = "none";
+    }, 2000);
+}
+</script>
+
+</body>
+</html>
