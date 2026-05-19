@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<title>Sign Up</title>
+</head>
+
+<body>
+
+<div class="card">
+    <h2>Create Account</h2>
+
+    <input id="email" placeholder="Email">
+    <input id="username" placeholder="Username">
+    <input id="password" type="password" placeholder="Password">
+
+    <button onclick="signup()">Sign Up</button>
+
+    <div id="msg" class="message"></div>
+
+    <p style="text-align:center;">
+        Already have account? <a href="/login">Login</a>
+    </p>
+</div>
+
+<script>
+async function signup() {
+    const email = document.getElementById("email").value;
+    const username = document.getElementById("username").value;
+    const password = document.getElementById("password").value;
+
+    const msg = document.getElementById("msg");
+
+    if (!email || !username || !password) {
+        msg.textContent = "Fill all fields";
+        msg.className = "message error";
+        return;
+    }
+
+    const res = await fetch("/signup", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            email,
+            username,
+            password
+        })
+    });
+
+    if (res.ok) {
+        msg.textContent = "Account created!";
+        msg.className = "message success";
+
+        setTimeout(() => {
+            window.location.href = "/login";
+        }, 1000);
+    } else {
+        msg.textContent = "Signup failed";
+        msg.className = "message error";
+    }
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<title>Login</title>
+</head>
+
+<body>
+
+<div class="card">
+    <h2>Login</h2>
+
+    <input id="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+
+    <button onclick="login()">Login</button>
+
+    <div id="msg" class="message"></div>
+
+    <p style="text-align:center;">
+        No account? <a href="/signup">Sign up</a>
+    </p>
+</div>
+
+<script>
+async function login() {
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+
+    const msg = document.getElementById("msg");
+
+    if (!email || !password) {
+        msg.textContent = "Fill all fields";
+        msg.className = "message error";
+        return;
+    }
+
+    const res = await fetch("/login", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            email,
+            password
+        })
+    });
+
+    if (res.ok) {
+        window.location.href = "/";
+    } else {
+        msg.textContent = "Wrong email or password";
+        msg.className = "message error";
+    }
+}
+</script>
+
+</body>
+</html>

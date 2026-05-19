@@ -2,103 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <title>Gym Tracker</title>
-
-    <style>
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f4f6f8;
-            color: #222;
-        }
-
-        .container {
-            max-width: 700px;
-            margin: 50px auto;
-            padding: 20px;
-        }
-
-        .card {
-            background: white;
-            padding: 30px;
-            border-radius: 18px;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
-        }
-
-        h1 {
-            margin-bottom: 8px;
-            text-align: center;
-        }
-
-        .subtitle {
-            text-align: center;
-            color: #666;
-            margin-bottom: 30px;
-        }
-
-        label {
-            display: block;
-            margin-top: 15px;
-            margin-bottom: 6px;
-            font-weight: bold;
-        }
-
-        input {
-            width: 100%;
-            padding: 13px;
-            border: 1px solid #d1d5db;
-            border-radius: 12px;
-            font-size: 15px;
-            box-sizing: border-box;
-        }
-
-        input:focus {
-            outline: none;
-            border-color: #2563eb;
-        }
-
-        button {
-            width: 100%;
-            border: none;
-            padding: 14px;
-            border-radius: 12px;
-            cursor: pointer;
-            font-size: 16px;
-            margin-top: 18px;
-            transition: 0.2s;
-        }
-
-        .add-btn {
-            background: #2563eb;
-            color: white;
-        }
-
-        .add-btn:hover {
-            background: #1d4ed8;
-            transform: translateY(-2px);
-        }
-
-        .view-btn {
-            background: #111827;
-            color: white;
-        }
-
-        .view-btn:hover {
-            background: #374151;
-            transform: translateY(-2px);
-        }
-
-        .message {
-            display: none;
-            margin-top: 18px;
-            padding: 12px;
-            background: #dcfce7;
-            color: #166534;
-            border-radius: 10px;
-            text-align: center;
-            font-weight: bold;
-        }
-    </style>
 </head>
 
 <body>
@@ -126,9 +32,7 @@
             Show Exercises
         </button>
 
-        <div id="message" class="message">
-            Exercise added successfully!
-        </div>
+        <div id="message" class="message" style="display: none;"></div>
     </div>
 </div>
 
@@ -139,25 +43,44 @@ async function addExercise() {
     const weight = document.getElementById("weight").value;
     const date = document.getElementById("date").value;
 
-    await fetch("/progress", {
+    const message = document.getElementById("message");
+
+    if (!exercise_name || !reps || !weight || !date) {
+        message.textContent = "Please fill all fields.";
+        message.style.display = "block";
+        return;
+    }
+
+    const response = await fetch("/progress", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
         },
         body: JSON.stringify({
             exercise_name: exercise_name,
-            reps: reps,
-            weight: weight,
+            reps: Number(reps),
+            weight: Number(weight),
             date: date
         })
     });
+
+    if (response.status === 401 || response.status === 403) {
+        window.location.href = "/login";
+        return;
+    }
+
+    if (!response.ok) {
+        message.textContent = "Something went wrong.";
+        message.style.display = "block";
+        return;
+    }
 
     document.getElementById("exercise_name").value = "";
     document.getElementById("reps").value = "";
     document.getElementById("weight").value = "";
     document.getElementById("date").value = "";
 
-    const message = document.getElementById("message");
+    message.textContent = "Exercise added successfully!";
     message.style.display = "block";
 
     setTimeout(() => {

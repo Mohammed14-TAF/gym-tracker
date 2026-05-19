@@ -2,197 +2,183 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Progress</title>
-
-    <style>
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f4f6f8;
-            color: #222;
-        }
-
-        .container {
-            max-width: 1000px;
-            margin: 40px auto;
-            padding: 20px;
-        }
-
-        .card {
-            background: white;
-            padding: 25px;
-            border-radius: 18px;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.08);
-            margin-bottom: 25px;
-        }
-
-        h1 {
-            margin-bottom: 5px;
-        }
-
-        .subtitle {
-            color: #666;
-            margin-bottom: 25px;
-        }
-
-        .buttons {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-        }
-
-        button {
-            border: none;
-            padding: 12px 18px;
-            border-radius: 12px;
-            cursor: pointer;
-            background: #2563eb;
-            color: white;
-            font-size: 15px;
-            transition: 0.2s;
-        }
-
-        button:hover {
-            background: #1d4ed8;
-            transform: translateY(-2px);
-        }
-
-        .week-card {
-            background: #f9fafb;
-            padding: 18px;
-            border-radius: 14px;
-            margin-top: 15px;
-            border-left: 5px solid #2563eb;
-        }
-
-        .exercise-item {
-            background: white;
-            padding: 12px;
-            border-radius: 10px;
-            margin: 10px 0;
-            display: flex;
-            justify-content: space-between;
-            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
-        }
-
-        .back-btn {
-            background: #111827;
-            margin-bottom: 20px;
-        }
-
-        .empty {
-            color: #777;
-            margin-top: 15px;
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>Progress Dashboard</title>
 </head>
 
 <body>
 
-    <div class="container">
+<div class="container">
 
-        <button class="back-btn" onclick="window.location.href='/'">
-            ← Back Home
-        </button>
+    <button class="back-btn" onclick="window.location.href='/'">
+        ← Back Home
+    </button>
 
-        <div class="card">
-            <h1>Gym Progress</h1>
-            <p class="subtitle">Choose an exercise to see your weekly logs.</p>
+    <div class="card">
+        <h1>Gym Progress Dashboard</h1>
+        <p class="subtitle">Choose an exercise to see your weekly progress.</p>
 
-            <div id="exerciseButtons" class="buttons"></div>
-        </div>
-
-        <div class="card">
-            <h2 id="selectedExerciseTitle">Select an exercise</h2>
-            <div id="weeklyProgress" class="empty">
-                Your weekly progress will appear here.
-            </div>
-        </div>
-
+        <div id="exerciseButtons" class="buttons"></div>
+        <p id="emptyExercises" class="empty"></p>
     </div>
 
-    <script>
-        let allExercises = [];
+    <div class="card">
+        <h2 id="selectedExerciseTitle">Select an exercise</h2>
 
-        async function loadExercises() {
+        <div id="dashboardSummary"></div>
+
+        <div id="weeklyProgress" class="empty">
+            Your weekly dashboard will appear here.
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let allExercises = [];
+
+    async function loadExercises() {
+        try {
             let response = await fetch("/progress");
+
+            if (!response.ok) {
+                window.location.href = "/login";
+                return;
+            }
+
             allExercises = await response.json();
 
             createExerciseButtons();
+
+        } catch (error) {
+            document.getElementById("emptyExercises").textContent =
+                "Could not load exercises.";
+        }
+    }
+
+    function createExerciseButtons() {
+        let buttonsDiv = document.getElementById("exerciseButtons");
+        let emptyText = document.getElementById("emptyExercises");
+
+        buttonsDiv.innerHTML = "";
+        emptyText.textContent = "";
+
+        let exerciseNames = [];
+
+        allExercises.forEach(exercise => {
+            if (!exerciseNames.includes(exercise.exercise_name)) {
+                exerciseNames.push(exercise.exercise_name);
+            }
+        });
+
+        if (exerciseNames.length === 0) {
+            emptyText.textContent = "No exercises found yet.";
+            return;
         }
 
-        function createExerciseButtons() {
-            let buttonsDiv = document.getElementById("exerciseButtons");
-            buttonsDiv.innerHTML = "";
+        exerciseNames.forEach(name => {
+            let button = document.createElement("button");
+            button.textContent = name;
 
-            let exerciseNames = [];
+            button.onclick = function () {
+                showExerciseProgress(name);
+            };
 
-            allExercises.forEach(exercise => {
-                if (!exerciseNames.includes(exercise.exercise_name)) {
-                    exerciseNames.push(exercise.exercise_name);
-                }
+            buttonsDiv.appendChild(button);
+        });
+    }
+
+    async function showExerciseProgress(exerciseName) {
+        document.getElementById("selectedExerciseTitle").textContent =
+            exerciseName + " Progress";
+
+        let summaryDiv = document.getElementById("dashboardSummary");
+        let progressDiv = document.getElementById("weeklyProgress");
+
+        summaryDiv.innerHTML = "";
+        progressDiv.innerHTML = "Loading...";
+        progressDiv.className = "empty";
+
+        try {
+            let response = await fetch(`/progress/${exerciseName}/weekly`);
+
+            if (!response.ok) {
+                progressDiv.innerHTML = "<p class='error'>Could not load weekly progress.</p>";
+                return;
+            }
+
+            let data = await response.json();
+
+            if (data.length === 0) {
+                progressDiv.textContent = "No weekly data available.";
+                return;
+            }
+
+            data.sort((a, b) => a.week.localeCompare(b.week));
+
+            let totalWeeks = data.length;
+            let totalSessions = 0;
+            let totalReps = 0;
+            let bestWeight = 0;
+
+            data.forEach(week => {
+                totalSessions += week.sessions;
+                totalReps += week.total_reps;
+                bestWeight = Math.max(bestWeight, week.max_weight);
             });
 
-            exerciseNames.forEach(name => {
-                let button = document.createElement("button");
-                button.textContent = name;
+            summaryDiv.innerHTML = `
+                <div class="dashboard-grid">
+                    <div class="stat-box">
+                        <span>Total Weeks</span>
+                        <strong>${totalWeeks}</strong>
+                    </div>
 
-                button.onclick = function () {
-                    showExerciseProgress(name);
-                };
+                    <div class="stat-box">
+                        <span>Total Sessions</span>
+                        <strong>${totalSessions}</strong>
+                    </div>
 
-                buttonsDiv.appendChild(button);
-            });
-        }
+                    <div class="stat-box">
+                        <span>Total Reps</span>
+                        <strong>${totalReps}</strong>
+                    </div>
 
-        function showExerciseProgress(exerciseName) {
-            document.getElementById("selectedExerciseTitle").textContent =
-                exerciseName + " Progress";
+                    <div class="stat-box">
+                        <span>Best Weight</span>
+                        <strong>${bestWeight} kg</strong>
+                    </div>
+                </div>
+            `;
 
-            let progressDiv = document.getElementById("weeklyProgress");
             progressDiv.innerHTML = "";
             progressDiv.className = "";
 
-            let filteredExercises = allExercises.filter(exercise =>
-                exercise.exercise_name === exerciseName
-            );
-
-            let weeks = {};
-
-            filteredExercises.forEach(exercise => {
-                if (!weeks[exercise.week]) {
-                    weeks[exercise.week] = [];
-                }
-
-                weeks[exercise.week].push(exercise);
-            });
-
-            for (let week in weeks) {
+            data.forEach(weekData => {
                 let weekCard = document.createElement("div");
                 weekCard.className = "week-card";
 
-                let weekTitle = document.createElement("h3");
-                weekTitle.textContent = "Week " + week;
-                weekCard.appendChild(weekTitle);
+                weekCard.innerHTML = `
+                    <h3>${weekData.week}</h3>
 
-                weeks[week].forEach(exercise => {
-                    let item = document.createElement("div");
-                    item.className = "exercise-item";
-
-                    item.innerHTML = `
-                        <span>${exercise.day} - ${exercise.date}</span>
-                        <span>${exercise.reps} reps | ${exercise.weight} kg</span>
-                    `;
-
-                    weekCard.appendChild(item);
-                });
+                    <div class="week-stats">
+                        <p><strong>Total reps:</strong> ${weekData.total_reps}</p>
+                        <p><strong>Max weight:</strong> ${weekData.max_weight} kg</p>
+                        <p><strong>Sessions:</strong> ${weekData.sessions}</p>
+                    </div>
+                `;
 
                 progressDiv.appendChild(weekCard);
-            }
-        }
+            });
 
-        loadExercises();
-    </script>
+        } catch (error) {
+            progressDiv.innerHTML = "<p class='error'>Something went wrong.</p>";
+        }
+    }
+
+    loadExercises();
+</script>
 
 </body>
 </html>
